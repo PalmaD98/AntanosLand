@@ -57,6 +57,9 @@ button:focus-visible{outline:2px solid #ffe27a}
 .btabs,.bitems,.bcommon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:4px}
 .bitems{grid-template-columns:repeat(auto-fit,minmax(72px,1fr));padding:4px;border:1px solid #8c7a58;border-radius:8px;background:#3a3022}
 #b.bm button{min-height:36px;font-size:10px}#b.bm .bitems button{min-height:46px}
+.nom{position:fixed;z-index:1;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font-size:12px;font-weight:bold;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}.nom[hidden]{display:none}
+#reg{position:fixed;inset:0;z-index:10;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+#reg div{width:100%;max-width:320px;padding:16px;background:#3a3022;border:3px outset #8c7a58;border-radius:12px;text-align:center}#reg button{width:100%;min-height:44px}
 </style></head><body>
 <div id="s"><div class="bar"><u id="hb"></u><b id="ht"></b></div><div class="bar"><u id="mb"></u><b id="mt"></b></div><div class="top"><span id="gt"></span><span id="clk"></span><span><span id="snd">🔊</span>&nbsp;&nbsp;<span id="cfg">⚙️</span></span></div></div><canvas id="c"></canvas><div id="tag" hidden></div><div id="raid" hidden>🚨 ¡Atacan tu casa! Toca para ir a defender</div><div id="fade"></div><div id="boss" hidden><div>👑 Señor de las Cenizas</div><div class="bar"><u id="bf"></u></div></div><div id="hot"><div id="golpes"><h4>Golpes</h4></div><div id="consumo"><h4>Runas y pociones</h4></div></div><div id="p" hidden></div><div id="m"></div><div id="b"></div>
 <script>
@@ -435,7 +438,7 @@ function settings(msg,sure){open1('shop');const p=$('p');p.replaceChildren();p.h
  row('t','Configuración');row('st',msg||`Personaje: ${P.female?'mujer':'hombre'}. Oro: ${P.gold}.`);
  btn(sure?'Confirmar: pagar 500 monedas':`Cambiar a ${P.female?'hombre':'mujer'} (500 monedas)`,()=>{if(P.gold<500)return settings(`Necesitas 500 monedas. Tienes ${P.gold}.`);if(!sure)return settings(null,true);P.gold-=500;P.female=!P.female;SFX.level();settings('¡Género cambiado!')},p);
  btn(mute?'Activar sonido':'Silenciar sonido',()=>{$('snd').onclick();settings()},p);
- btn('👗 Vestidor (ropa y cabello)',()=>wardrobe(),p);btn('👥 Jugar con un amigo',()=>coop(),p);btn('💾 Copia de la partida',()=>backup(),p);btn('Cerrar',menu,p)}
+ btn('👗 Vestidor (ropa y cabello)',()=>wardrobe(),p);btn('✏️ Cambiar nombre',()=>askName(),p);btn('👥 Jugar con un amigo',()=>coop(),p);btn('💾 Copia de la partida',()=>backup(),p);btn('Cerrar',menu,p)}
 function backup(msg){const p=panel2('Copia de la partida',msg||'Copia este texto y guárdalo. Para restaurar, pega tu copia y toca Cargar.');
  const t=document.createElement('textarea');t.className='name';t.rows=5;save();t.value=JSON.stringify(P);p.append(t);
  btn('Cargar esta copia',()=>{let d;try{d=JSON.parse(t.value)}catch(e){}if(!d?.inv||!d?.xp)return backup('Ese texto no es una partida válida.');try{localStorage.setItem('antano-respaldo',JSON.stringify(P));localStorage.setItem('antano',t.value)}catch(e){return backup('No se pudo guardar.')}frozen=true;location.reload()},p);btn('Cerrar',menu,p)}
@@ -769,6 +772,7 @@ function draw(){
   at(P.x+.5,P.y+.5,yaw);for(let i=0;i<3;i++){const q=(now/2200+i/3)%1,w=.08+q*.12,x=q*.45,y=1+q;for(const [dy,dx,ww] of[[w/2,0,w],[0,0,w*.3],[-w/2,0,w]])d3(BOX,'#ffffff',[x+dx,y+dy,0],[ww,w*.22,.02],0,[0,0,0],1)}}
  wake();
  if(typeof drawFriend==='function')drawFriend();
+ if(typeof names==='function')names();
  drawTowers();
  drawPet();
  drawMascot();
@@ -842,12 +846,14 @@ const KEYS=['F','E','R','D','T','W','X'];const conns={};const online=()=>Object.
 for(const o of Object.values(objs))o.id=o.hx+','+o.hy;
 const house_=()=>JSON.stringify(KEYS.map(k=>BD[k]));
 function start(guest){NET.on=true;if(guest){NET.own=JSON.parse(JSON.stringify(BD));NET.clock=P.clock;NET.guest=true}seenBD=guest?house_():''}
-function packet(c){const me={x:P.x,y:P.y,female:P.female,look:P.look,gear:{type:arm()[0],n:gear('armadura'),v:aname()},wpn:staff()?'staff':bow()?'bow':P.eq.arma?'sword':'none',lvl:gear('arma')||1,atk:Date.now()-heroAt},m={p:me};
+function packet(c){const adj=target&&!target.dead&&!path.length&&reach(target),tw=adj&&({tree:'axe',rock:'pick',fish:'rod'})[target.t];const me={name:P.name,pet:pet&&{type:pet.type,x:pet.x,y:pet.y,face:pet.face,hp:pet.hp,max:pet.max,atk:Date.now()-pet.atk},mas:P.pets[P.petOn]?P.petOn:null,riding:!!P.riding,mount:P.mount,mname:P.mounts[P.mount]?.name,tx:tw?target.x:0,ty:tw?target.y:0,x:P.x,y:P.y,female:P.female,look:P.look,gear:{type:arm()[0],n:gear('armadura'),v:aname()},wpn:tw||(staff()?'staff':bow()?'bow':P.eq.arma?'sword':'none'),lvl:tw?P.tool:gear('arma')||1,atk:Date.now()-heroAt},m={p:me};
  const h=house_();if(NET.guest){if(h!==seenBD){m.bd=h;seenBD=h}}else{if(h!==c.seen){m.bd=h;c.seen=h}m.ps=[['host',me],...online().filter(x=>x!==c&&NET.peers[x.peer]).map(x=>{const f=NET.peers[x.peer];return[x.peer,{...f,atk:Date.now()-f.at}]})]}
  if(NET.guest){m.hits=[];for(const o of Object.values(objs))if(o.net!==undefined&&o.hp<o.net){m.hits.push([o.id,o.net-o.hp]);o.net=o.hp;o.hold=Date.now()+1500}}
  else{m.clock=P.clock;m.w=Object.values(objs).filter(o=>o.t!=='prop').map(o=>[o.id||(o.id='n'+ ++nid),o.t,o.look||0,o.x,o.y,o.hp,o.max,o.power||0,o.dead?Math.max(1,o.dead-Date.now()):0,o.aggro?1:0,o.raider?1:0])}
  return m}
-function seen(id,p){const f=NET.peers[id]||{};NET.peers[id]={...p,vx:f.vx??p.x,vy:f.vy??p.y,face:f.face||0,at:Date.now()-p.atk}}
+function seen(id,p){const f=NET.peers[id]||{};const tool=['axe','pick'].includes(p.wpn),hit=tool&&p.atk<300&&Date.now()-(f.sp||0)>700;if(hit)spark(p.tx,p.ty,p.wpn==='axe'?'#c9955a':'#ffd27a');
+ const w=p.pet,o=f.po,po=w?{...w,atk:Date.now()-w.atk,vx:o?.type===w.type?o.vx:w.x,vy:o?.type===w.type?o.vy:w.y}:null;
+ NET.peers[id]={...p,po,ms:f.ms||{x:p.x,y:p.y,face:0,atk:0,love:0},sp:hit?Date.now():f.sp,mountAt:!!f.riding!==!!p.riding?Date.now():f.mountAt||0,vx:f.vx??p.x,vy:f.vy??p.y,face:f.face||0,at:Date.now()-p.atk}}
 function recv(m,c){if(NET.guest){for(const id in NET.peers)if(!m.ps.some(q=>q[0]===id))delete NET.peers[id];for(const [id,p] of m.ps)seen(id,p)}else seen(c.peer,m.p);
  if(m.bd){JSON.parse(m.bd).forEach((v,i)=>BD[KEYS[i]]=v);if(NET.guest)seenBD=m.bd;else c.seen=m.bd}
  if(!NET.guest){for(const [id,d] of m.hits||[]){const o=Object.values(objs).find(o=>o.id===id);if(!o||o.dead)continue;o.hp-=d;o.hurtAt=Date.now()+200;if(isMob(o)){o.aggro=true;o.foe=c.peer}
@@ -860,15 +866,23 @@ function recv(m,c){if(NET.guest){for(const id in NET.peers)if(!m.ps.some(q=>q[0]
  if(target&&(target.dead||!Object.values(objs).includes(target)))target=null}
 function drawFriend(){Object.values(NET.peers).forEach(drawOne)}
 function drawOne(f,i){f.vx+=(f.x-f.vx)*.18;f.vy+=(f.y-f.vy)*.18;const walk=Math.abs(f.x-f.vx)+Math.abs(f.y-f.vy)>.1;if(walk)f.face=Math.atan2(f.x-f.vx,f.y-f.vy);
- at(f.vx+.5,f.vy+.5,f.face);const mine=P.look;P.look=f.look||{};human({hero:1,female:f.female,skinTone:f.look?.skin,skin:'#e8b88a',body:'#2f55a4',legs:'#3a3f55',gear:f.gear,wpn:f.wpn,lvl:f.lvl,atk:f.at,walk,shield:0});P.look=mine;
+ at(f.vx+.5,f.vy+.5,f.face);let ride={};
+ if(f.mount){const keep={riding:P.riding,mount:P.mount,mounts:P.mounts,x:P.x,y:P.y},k=[vx,vy,mountAt,path],g=$('tag'),tg=[g.hidden,g.textContent,g.style.left,g.style.top];
+  Object.assign(P,{riding:f.riding,mount:f.mount,mounts:{[f.mount]:{name:f.mname||''}},x:f.x,y:f.y});[vx,vy,mountAt,path]=[f.vx,f.vy,f.mountAt,[]];
+  ride=mountView(f.face);Object.assign(P,keep);[vx,vy,mountAt,path]=k;[g.hidden,g.textContent,g.style.left,g.style.top]=tg}
+ const mine=P.look;P.look=f.look||{};human({hero:1,female:f.female,skinTone:f.look?.skin,skin:'#e8b88a',body:'#2f55a4',legs:'#3a3f55',gear:f.gear,wpn:f.wpn,lvl:f.lvl,atk:f.at,walk,shield:0,...ride});
+ if(f.mas){const keep={petOn:P.petOn,pets:P.pets,x:P.x,y:P.y},mine={...mascot},fc=face;Object.assign(P,{petOn:f.mas,pets:{[f.mas]:{}},x:f.x,y:f.y});face=f.face;Object.assign(mascot,f.ms);drawMascot();Object.assign(f.ms,mascot);Object.assign(mascot,mine);face=fc;Object.assign(P,keep)}
+ if(f.po){const mine=pet;pet=f.po;drawPet();pet=mine}P.look=mine;
  d3(CONE,['#3fd0ff','#ffd23f','#e06aff'][i%3],[0,2.25,0],[.25,-.3,.25],0,[0,0,0],1)}
+addEventListener('pagehide',()=>{for(const c of online()){try{c.send({bye:true});c.close()}catch(e){}}});
 const inCoop=()=>!$('p').hidden&&$('p').textContent.includes('Jugar con un amigo');
 function link(c,guest){conns[c.peer]=c;let timer=0,full=false,ok=false;
  const fail=msg=>{if(ok)return;clearTimeout(wait);status=msg;say(msg);coop()};
  const wait=setTimeout(()=>{if(!ok&&!full){c.close();if(conns[c.peer]===c)delete conns[c.peer];if(guest)fail('No se logró conectar. Revisen que el anfitrión tenga el juego abierto y prueben otra red (wifi o datos).')}},20000);
- c.on('open',()=>{ok=true;clearTimeout(wait);start(guest);status='Conectados.';if(inCoop())menu();say(guest?'👥 ¡Conectado!':`👥 Entró un jugador: ${online().length+1}/4.`);timer=setInterval(()=>{if(c.open)c.send(packet(c))},200)});
- c.on('data',m=>{if(m.full){full=true;ok=false;clearInterval(timer);clearTimeout(wait);NET.on=false;status='La sala ya está llena: máximo 4 jugadores.';if(NET.guest){NET.guest=false;Object.assign(BD,NET.own)}say(status);coop()}else recv(m,c)});
- c.on('close',()=>{clearInterval(timer);if(full||conns[c.peer]!==c)return;delete conns[c.peer];delete NET.peers[c.peer];if(NET.guest){save();location.reload()}else if(ok)say(`Un jugador se desconectó: quedan ${online().length+1}/4.`)})}
+ c.on('open',()=>{ok=true;clearTimeout(wait);start(guest);status='Conectados.';if(inCoop())menu();say(guest?'👥 ¡Conectado!':`👥 Entró un jugador: ${online().length+1}/4.`);let prev=Date.now();c.last=prev;timer=setInterval(()=>{const n=Date.now();if(n-prev>5000)c.last=n;prev=n;
+  if(n-c.last>(guest?30000:15000)){c.close();return gone()}if(c.open)c.send(packet(c))},200)});
+ c.on('data',m=>{c.last=Date.now();if(m.bye){c.close();return gone()}if(m.full){full=true;ok=false;clearInterval(timer);clearTimeout(wait);NET.on=false;status='La sala ya está llena: máximo 4 jugadores.';if(NET.guest){NET.guest=false;Object.assign(BD,NET.own)}say(status);coop()}else recv(m,c)});
+ c.on('close',gone);function gone(){clearInterval(timer);if(full||conns[c.peer]!==c)return;delete conns[c.peer];delete NET.peers[c.peer];if(NET.guest){save();location.reload()}else if(ok)say(`Un jugador se desconectó: quedan ${online().length+1}/4.`)}}
 function connect(code,guest){const go=()=>{const peer=new Peer(guest?undefined:'antano-'+code);status='Conectando…';coop();
    peer.on('open',()=>{if(guest)link(peer.connect('antano-'+code,{reliable:true}),true);else{status=`Código de sala: ${code}. Pásaselo a tu amigo y deja esta pantalla visible.`;coop()}});
    peer.on('connection',c=>{if(online().length>=3)return c.on('open',()=>{c.send({full:true});setTimeout(()=>c.close(),1000)});link(c,false)});peer.on('error',e=>{status='No se pudo conectar ('+e.type+'). Recarga e inténtalo de nuevo.';coop()})};
@@ -876,5 +890,18 @@ function connect(code,guest){const go=()=>{const peer=new Peer(guest?undefined:'
 function coop(){const p=panel2('👥 Jugar con un amigo',status||'Uno crea la sala y el otro entra con el código.');
  if(!status){btn('Crear sala',()=>connect(Math.random().toString(36).slice(2,8),false),p);const i=document.createElement('input');i.className='name';i.placeholder='Código de tu amigo';p.append(i);btn('Unirme',()=>{const v=i.value.trim().toLowerCase();if(v)connect(v,true)},p)}
  btn('Cerrar',menu,p)}
+</script>
+<script>
+const tags={};
+function label(id,text,x,z,h){const t=tags[id]||(tags[id]=Object.assign(document.body.appendChild(document.createElement('div')),{className:'nom'}));
+ const q=[x+.5-eye[0],h-eye[1],z+.5-eye[2]],dot=v=>q[0]*v[0]+q[1]*v[1]+q[2]*v[2],d=dot(Fv),px=(dot(Rv)/(d*TN*asp)+1)*c.clientWidth/2,py=(1-dot(Uv)/(d*TN))*c.clientHeight/2;
+ t.textContent=text||'';t.hidden=!text||d<=0||px<0||px>c.clientWidth||py<14||py>c.clientHeight;t.style.left=c.offsetLeft+px+'px';t.style.top=c.offsetTop+py+'px'}
+function names(){label('yo',trip?'':P.name,vx,vy,P.riding?2.8:2.15);
+ for(const [id,f] of Object.entries(NET.peers))label(id,f.name||'Amigo',f.vx,f.vy,f.riding?2.95:2.55);
+ for(const id in tags)if(id!=='yo'&&!NET.peers[id]){tags[id].remove();delete tags[id]}}
+function askName(){if($('reg'))return;const o=document.createElement('div');o.id='reg';const b=document.createElement('div'),t=document.createElement('p'),i=document.createElement('input'),ok=document.createElement('button');
+ t.textContent='¿Cómo te llamas en Tierras de Antaño?';i.className='name';i.maxLength=14;i.value=P.name||'';i.placeholder='Tu nombre';ok.textContent='Entrar';
+ const go=()=>{const v=i.value.trim();if(!v)return i.focus();P.name=v;save();o.remove()};ok.onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};b.append(t,i,ok);o.append(b);document.body.append(o)}
+if(!P.name)askName();
 </script>
 </body></html>
