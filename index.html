@@ -60,7 +60,7 @@ button:focus-visible{outline:2px solid #ffe27a}
 </style></head><body>
 <div id="s"><div class="bar"><u id="hb"></u><b id="ht"></b></div><div class="bar"><u id="mb"></u><b id="mt"></b></div><div class="top"><span id="gt"></span><span id="clk"></span><span><span id="snd">🔊</span>&nbsp;&nbsp;<span id="cfg">⚙️</span></span></div></div><canvas id="c"></canvas><div id="tag" hidden></div><div id="raid" hidden>🚨 ¡Atacan tu casa! Toca para ir a defender</div><div id="fade"></div><div id="boss" hidden><div>👑 Señor de las Cenizas</div><div class="bar"><u id="bf"></u></div></div><div id="hot"><div id="golpes"><h4>Golpes</h4></div><div id="consumo"><h4>Runas y pociones</h4></div></div><div id="p" hidden></div><div id="m"></div><div id="b"></div>
 <script>
-const NET={on:false,guest:false},W=62,H=63,$=id=>document.getElementById(id),c=$('c'),gl=c.getContext('webgl');
+const NET={on:false,guest:false,peers:{}},W=62,H=63,$=id=>document.getElementById(id),c=$('c'),gl=c.getContext('webgl');
 let P={x:9,y:12,hp:20,gold:0,xp:{Tala:0,Mina:0,Pesca:0,Combate:0},inv:{Madera:0,Mineral:0,Pez:0},tool:1,sword:1};
 try{const raw=localStorage.getItem('antano');try{const s=JSON.parse(raw);if(s)P=Object.assign(P,s)}catch(e){localStorage.setItem('antano-respaldo',raw)}}catch(e){}
 let frozen=false;const save=()=>{if(frozen)return;try{P.loot=loot;P.dead={};for(const o of Object.values(objs))if(!o.raider&&o.dead>Date.now())P.dead[o.hx+','+o.hy]=o.dead}catch(e){}try{localStorage.setItem('antano',JSON.stringify(NET.guest?{...P,build:NET.own,clock:NET.clock,dead:{}}:P))}catch(e){}};
@@ -488,7 +488,7 @@ let beat=0;
 function move(o,x,y){delete objs[o.x+','+o.y];o.x=x;o.y=y;objs[x+','+y]=o}
 function tick(){if(trip||document.hidden)return;beat++;
  for(const o of NET.guest?[]:Object.values(objs)){
-  const q=o.foe&&NET.friend||P;
+  const q=NET.peers[o.foe]||P;
   if(o.dead&&o.raider){delete objs[o.x+','+o.y];continue}
   if(o.dead&&Date.now()>o.dead){const h=objs[o.hx+','+o.hy];if((!h||h===o)&&!(o.hx===P.x&&o.hy===P.y)){move(o,o.hx,o.hy);o.vx=o.x;o.vy=o.y;o.dead=0;o.hp=o.max;o.foe=0}}
   else if(o.aggro&&!o.dead&&!(o.stun>Date.now())&&beat%2===0&&Math.abs(o.x-q.x)+Math.abs(o.y-q.y)>1){const r=route(q.x,q.y,true,o.x,o.y,true);
@@ -838,18 +838,19 @@ setInterval(tick,220);setInterval(act,1100);draw();
 c.addEventListener('webglcontextlost',e=>e.preventDefault());c.addEventListener('webglcontextrestored',()=>{save();location.reload()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('Listo para jugar sin conexión.')).catch(()=>{});
 </script><script>
-const KEYS=['F','E','R','D','T','W','X'];let conn=null,seenBD='',nid=0,status='';
+const KEYS=['F','E','R','D','T','W','X'];const conns={};const online=()=>Object.values(conns).filter(c=>c.open);let seenBD='',nid=0,status='';
 for(const o of Object.values(objs))o.id=o.hx+','+o.hy;
 const house_=()=>JSON.stringify(KEYS.map(k=>BD[k]));
 function start(guest){NET.on=true;if(guest){NET.own=JSON.parse(JSON.stringify(BD));NET.clock=P.clock;NET.guest=true}seenBD=guest?house_():''}
-function packet(){const m={p:{x:P.x,y:P.y,female:P.female,look:P.look,gear:{type:arm()[0],n:gear('armadura'),v:aname()},wpn:staff()?'staff':bow()?'bow':P.eq.arma?'sword':'none',lvl:gear('arma')||1,atk:Date.now()-heroAt}};
- const h=house_();if(h!==seenBD){m.bd=h;seenBD=h}
+function packet(c){const me={x:P.x,y:P.y,female:P.female,look:P.look,gear:{type:arm()[0],n:gear('armadura'),v:aname()},wpn:staff()?'staff':bow()?'bow':P.eq.arma?'sword':'none',lvl:gear('arma')||1,atk:Date.now()-heroAt},m={p:me};
+ const h=house_();if(NET.guest){if(h!==seenBD){m.bd=h;seenBD=h}}else{if(h!==c.seen){m.bd=h;c.seen=h}m.ps=[['host',me],...online().filter(x=>x!==c&&NET.peers[x.peer]).map(x=>{const f=NET.peers[x.peer];return[x.peer,{...f,atk:Date.now()-f.at}]})]}
  if(NET.guest){m.hits=[];for(const o of Object.values(objs))if(o.net!==undefined&&o.hp<o.net){m.hits.push([o.id,o.net-o.hp]);o.net=o.hp;o.hold=Date.now()+1500}}
  else{m.clock=P.clock;m.w=Object.values(objs).filter(o=>o.t!=='prop').map(o=>[o.id||(o.id='n'+ ++nid),o.t,o.look||0,o.x,o.y,o.hp,o.max,o.power||0,o.dead?Math.max(1,o.dead-Date.now()):0,o.aggro?1:0,o.raider?1:0])}
  return m}
-function recv(m){const f=NET.friend||{},p=m.p;NET.friend={...p,vx:f.vx??p.x,vy:f.vy??p.y,face:f.face||0,at:Date.now()-p.atk};
- if(m.bd){JSON.parse(m.bd).forEach((v,i)=>BD[KEYS[i]]=v);seenBD=m.bd}
- if(!NET.guest){for(const [id,d] of m.hits||[]){const o=Object.values(objs).find(o=>o.id===id);if(!o||o.dead)continue;o.hp-=d;o.hurtAt=Date.now()+200;if(isMob(o)){o.aggro=true;o.foe=1}
+function seen(id,p){const f=NET.peers[id]||{};NET.peers[id]={...p,vx:f.vx??p.x,vy:f.vy??p.y,face:f.face||0,at:Date.now()-p.atk}}
+function recv(m,c){if(NET.guest){for(const id in NET.peers)if(!m.ps.some(q=>q[0]===id))delete NET.peers[id];for(const [id,p] of m.ps)seen(id,p)}else seen(c.peer,m.p);
+ if(m.bd){JSON.parse(m.bd).forEach((v,i)=>BD[KEYS[i]]=v);if(NET.guest)seenBD=m.bd;else c.seen=m.bd}
+ if(!NET.guest){for(const [id,d] of m.hits||[]){const o=Object.values(objs).find(o=>o.id===id);if(!o||o.dead)continue;o.hp-=d;o.hurtAt=Date.now()+200;if(isMob(o)){o.aggro=true;o.foe=c.peer}
    if(o.hp<=0){o.aggro=false;o.dead=Date.now()+(o.respawn||(o.t==='ogre'?60000:12000));if(target===o)target=null}}return}
  P.clock=m.clock;const night=tod()>=DAY,left=(night?CYCLE:DAY)-tod();$('clk').textContent=`${night?'🌙':'☀️'} Día ${dayN()} · ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
  const old={};for(const k in objs){const o=objs[k];if(o.t!=='prop'){old[o.id]=o;delete objs[k]}}
@@ -857,14 +858,20 @@ function recv(m){const f=NET.friend||{},p=m.p;NET.friend={...p,vx:f.vx??p.x,vy:f
   if(!(o.hold>Date.now()||o.hp<o.net)){Object.assign(o,{x,y,max,power,raider:!!raider,aggro:!!aggro,dead:dead?Date.now()+dead:0,hp,net:hp})}
   objs[o.x+','+o.y]=o}
  if(target&&(target.dead||!Object.values(objs).includes(target)))target=null}
-function drawFriend(){const f=NET.friend;if(!f)return;f.vx+=(f.x-f.vx)*.18;f.vy+=(f.y-f.vy)*.18;const walk=Math.abs(f.x-f.vx)+Math.abs(f.y-f.vy)>.1;if(walk)f.face=Math.atan2(f.x-f.vx,f.y-f.vy);
+function drawFriend(){Object.values(NET.peers).forEach(drawOne)}
+function drawOne(f,i){f.vx+=(f.x-f.vx)*.18;f.vy+=(f.y-f.vy)*.18;const walk=Math.abs(f.x-f.vx)+Math.abs(f.y-f.vy)>.1;if(walk)f.face=Math.atan2(f.x-f.vx,f.y-f.vy);
  at(f.vx+.5,f.vy+.5,f.face);const mine=P.look;P.look=f.look||{};human({hero:1,female:f.female,skinTone:f.look?.skin,skin:'#e8b88a',body:'#2f55a4',legs:'#3a3f55',gear:f.gear,wpn:f.wpn,lvl:f.lvl,atk:f.at,walk,shield:0});P.look=mine;
- d3(CONE,'#3fd0ff',[0,2.25,0],[.25,-.3,.25],0,[0,0,0],1)}
-function link(c,guest){conn=c;c.on('open',()=>{start(guest);status='Conectados.';say('👥 ¡Tu amigo está conectado!');setInterval(()=>{if(c.open)c.send(packet())},200)});c.on('data',recv);
- c.on('close',()=>{if(NET.guest){save();location.reload()}else{NET.on=false;NET.friend=null;conn=null;say('Tu amigo se desconectó.')}})}
+ d3(CONE,['#3fd0ff','#ffd23f','#e06aff'][i%3],[0,2.25,0],[.25,-.3,.25],0,[0,0,0],1)}
+const inCoop=()=>!$('p').hidden&&$('p').textContent.includes('Jugar con un amigo');
+function link(c,guest){conns[c.peer]=c;let timer=0,full=false,ok=false;
+ const fail=msg=>{if(ok)return;clearTimeout(wait);status=msg;say(msg);coop()};
+ const wait=setTimeout(()=>{if(!ok&&!full){c.close();if(conns[c.peer]===c)delete conns[c.peer];if(guest)fail('No se logró conectar. Revisen que el anfitrión tenga el juego abierto y prueben otra red (wifi o datos).')}},20000);
+ c.on('open',()=>{ok=true;clearTimeout(wait);start(guest);status='Conectados.';if(inCoop())menu();say(guest?'👥 ¡Conectado!':`👥 Entró un jugador: ${online().length+1}/4.`);timer=setInterval(()=>{if(c.open)c.send(packet(c))},200)});
+ c.on('data',m=>{if(m.full){full=true;ok=false;clearInterval(timer);clearTimeout(wait);NET.on=false;status='La sala ya está llena: máximo 4 jugadores.';if(NET.guest){NET.guest=false;Object.assign(BD,NET.own)}say(status);coop()}else recv(m,c)});
+ c.on('close',()=>{clearInterval(timer);if(full||conns[c.peer]!==c)return;delete conns[c.peer];delete NET.peers[c.peer];if(NET.guest){save();location.reload()}else if(ok)say(`Un jugador se desconectó: quedan ${online().length+1}/4.`)})}
 function connect(code,guest){const go=()=>{const peer=new Peer(guest?undefined:'antano-'+code);status='Conectando…';coop();
    peer.on('open',()=>{if(guest)link(peer.connect('antano-'+code,{reliable:true}),true);else{status=`Código de sala: ${code}. Pásaselo a tu amigo y deja esta pantalla visible.`;coop()}});
-   peer.on('connection',c=>{if(conn)return c.close();link(c,false)});peer.on('error',e=>{status='No se pudo conectar ('+e.type+'). Recarga e inténtalo de nuevo.';coop()})};
+   peer.on('connection',c=>{if(online().length>=3)return c.on('open',()=>{c.send({full:true});setTimeout(()=>c.close(),1000)});link(c,false)});peer.on('error',e=>{status='No se pudo conectar ('+e.type+'). Recarga e inténtalo de nuevo.';coop()})};
  if(window.Peer)return go();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=go;s.onerror=()=>{status='Sin conexión a internet.';coop()};document.head.append(s)}
 function coop(){const p=panel2('👥 Jugar con un amigo',status||'Uno crea la sala y el otro entra con el código.');
  if(!status){btn('Crear sala',()=>connect(Math.random().toString(36).slice(2,8),false),p);const i=document.createElement('input');i.className='name';i.placeholder='Código de tu amigo';p.append(i);btn('Unirme',()=>{const v=i.value.trim().toLowerCase();if(v)connect(v,true)},p)}
