@@ -60,8 +60,10 @@ button:focus-visible{outline:2px solid #ffe27a}
 .nom{position:fixed;z-index:1;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font-size:12px;font-weight:bold;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}.nom[hidden]{display:none}
 #reg{position:fixed;inset:0;z-index:10;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
 #reg div{width:100%;max-width:320px;padding:16px;background:#3a3022;border:3px outset #8c7a58;border-radius:12px;text-align:center}#reg button{width:100%;min-height:44px}
+#toast{position:fixed;left:8px;right:30%;top:calc(env(safe-area-inset-top) + 72px);z-index:1;pointer-events:none;font-size:12px}#toast div{display:table;margin-bottom:3px;padding:3px 7px;background:#000a;color:#fff;border-radius:6px;overflow-wrap:anywhere}
+#log{height:30vh;overflow:auto;background:#241d13;border-radius:8px;padding:6px;margin-bottom:6px;font-size:13px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#chat.new{background:#d6231a;border-radius:50%}
 </style></head><body>
-<div id="s"><div class="bar"><u id="hb"></u><b id="ht"></b></div><div class="bar"><u id="mb"></u><b id="mt"></b></div><div class="top"><span id="gt"></span><span id="clk"></span><span><span id="snd">🔊</span>&nbsp;&nbsp;<span id="cfg">⚙️</span></span></div></div><canvas id="c"></canvas><div id="tag" hidden></div><div id="raid" hidden>🚨 ¡Atacan tu casa! Toca para ir a defender</div><div id="fade"></div><div id="boss" hidden><div>👑 Señor de las Cenizas</div><div class="bar"><u id="bf"></u></div></div><div id="hot"><div id="golpes"><h4>Golpes</h4></div><div id="consumo"><h4>Runas y pociones</h4></div></div><div id="p" hidden></div><div id="m"></div><div id="b"></div>
+<div id="s"><div class="bar"><u id="hb"></u><b id="ht"></b></div><div class="bar"><u id="mb"></u><b id="mt"></b></div><div class="top"><span id="gt"></span><span id="clk"></span><span><span id="snd">🔊</span>&nbsp;&nbsp;<span id="chat">💬</span>&nbsp;&nbsp;<span id="cfg">⚙️</span></span></div></div><canvas id="c"></canvas><div id="tag" hidden></div><div id="raid" hidden>🚨 ¡Atacan tu casa! Toca para ir a defender</div><div id="fade"></div><div id="boss" hidden><div>👑 Señor de las Cenizas</div><div class="bar"><u id="bf"></u></div></div><div id="hot"><div id="golpes"><h4>Golpes</h4></div><div id="consumo"><h4>Runas y pociones</h4></div></div><div id="p" hidden></div><div id="m"></div><div id="b"></div>
 <script>
 const NET={on:false,guest:false,peers:{}},W=62,H=63,$=id=>document.getElementById(id),c=$('c'),gl=c.getContext('webgl');
 let P={x:9,y:12,hp:20,gold:0,xp:{Tala:0,Mina:0,Pesca:0,Combate:0},inv:{Madera:0,Mineral:0,Pez:0},tool:1,sword:1};
@@ -881,13 +883,14 @@ function link(c,guest){conns[c.peer]=c;let timer=0,full=false,ok=false;
  const wait=setTimeout(()=>{if(!ok&&!full){c.close();if(conns[c.peer]===c)delete conns[c.peer];if(guest)fail('No se logró conectar. Revisen que el anfitrión tenga el juego abierto y prueben otra red (wifi o datos).')}},20000);
  c.on('open',()=>{ok=true;clearTimeout(wait);start(guest);status='Conectados.';if(inCoop())menu();say(guest?'👥 ¡Conectado!':`👥 Entró un jugador: ${online().length+1}/4.`);let prev=Date.now();c.last=prev;timer=setInterval(()=>{const n=Date.now();if(n-prev>5000)c.last=n;prev=n;
   if(n-c.last>(guest?30000:15000)){c.close();return gone()}if(c.open)c.send(packet(c))},200)});
- c.on('data',m=>{c.last=Date.now();if(m.bye){c.close();return gone()}if(m.full){full=true;ok=false;clearInterval(timer);clearTimeout(wait);NET.on=false;status='La sala ya está llena: máximo 4 jugadores.';if(NET.guest){NET.guest=false;Object.assign(BD,NET.own)}say(status);coop()}else recv(m,c)});
+ c.on('data',m=>{c.last=Date.now();if(m.chat){const n=String(m.chat.n||'Amigo').slice(0,14),t=String(m.chat.t||'').slice(0,120);addChat(n,t);if(!guest)for(const x of online())if(x!==c)x.send({chat:{n,t}});return}if(m.bye){c.close();return gone()}if(m.full){full=true;ok=false;clearInterval(timer);clearTimeout(wait);NET.on=false;status='La sala ya está llena: máximo 4 jugadores.';if(NET.guest){NET.guest=false;Object.assign(BD,NET.own)}say(status);coop()}else recv(m,c)});
  c.on('close',gone);function gone(){clearInterval(timer);if(full||conns[c.peer]!==c)return;delete conns[c.peer];delete NET.peers[c.peer];if(NET.guest){save();location.reload()}else if(ok)say(`Un jugador se desconectó: quedan ${online().length+1}/4.`)}}
-function connect(code,guest){const go=()=>{const peer=new Peer(guest?undefined:'antano-'+code);status='Conectando…';coop();
-   peer.on('open',()=>{if(guest)link(peer.connect('antano-'+code,{reliable:true}),true);else{status=`Código de sala: ${code}. Pásaselo a tu amigo y deja esta pantalla visible.`;coop()}});
+function connect(code,guest){const go=()=>{const peer=new Peer(guest?undefined:'antano-'+code);status='Conectando…';NET.code=code;coop();
+   peer.on('open',()=>{if(guest)link(peer.connect('antano-'+code,{reliable:true}),true);else{status='Sala abierta. Pasa el código y deja esta pantalla visible.';coop()}});
    peer.on('connection',c=>{if(online().length>=3)return c.on('open',()=>{c.send({full:true});setTimeout(()=>c.close(),1000)});link(c,false)});peer.on('error',e=>{status='No se pudo conectar ('+e.type+'). Recarga e inténtalo de nuevo.';coop()})};
  if(window.Peer)return go();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=go;s.onerror=()=>{status='Sin conexión a internet.';coop()};document.head.append(s)}
-function coop(){const p=panel2('👥 Jugar con un amigo',status||'Uno crea la sala y el otro entra con el código.');
+function coop(){const p=panel2('👥 Jugar con un amigo',NET.code?`Código de sala: ${NET.code.toUpperCase()}\n${status}${online().length&&!NET.guest?`\nJugadores: ${online().length+1}/4`:''}`:status||'Uno crea la sala y el otro entra con el código.');
+ if(NET.code)btn('📋 Copiar código',()=>navigator.clipboard?.writeText(NET.code).then(()=>say('Código copiado.')).catch(()=>say('Cópialo a mano: '+NET.code.toUpperCase())),p);
  if(!status){btn('Crear sala',()=>connect(Math.random().toString(36).slice(2,8),false),p);const i=document.createElement('input');i.className='name';i.placeholder='Código de tu amigo';p.append(i);btn('Unirme',()=>{const v=i.value.trim().toLowerCase();if(v)connect(v,true)},p)}
  btn('Cerrar',menu,p)}
 </script>
@@ -903,5 +906,15 @@ function askName(){if($('reg'))return;const o=document.createElement('div');o.id
  t.textContent='¿Cómo te llamas en Tierras de Antaño?';i.className='name';i.maxLength=14;i.value=P.name||'';i.placeholder='Tu nombre';ok.textContent='Entrar';
  const go=()=>{const v=i.value.trim();if(!v)return i.focus();P.name=v;save();o.remove()};ok.onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};b.append(t,i,ok);o.append(b);document.body.append(o)}
 if(!P.name)askName();
+</script>
+<script>
+const chat=[],toast=document.body.appendChild(Object.assign(document.createElement('div'),{id:'toast'}));
+const line=(box,m)=>{const d=document.createElement('div');d.textContent=m.n+': '+m.t;box.append(d);box.scrollTop=box.scrollHeight;return d};
+function addChat(n,t){const m={n,t};chat.push(m);if(chat.length>50)chat.shift();if($('log'))return line($('log'),m);$('chat').className='new';const d=line(toast,m);setTimeout(()=>d.remove(),8000);while(toast.children.length>4)toast.firstChild.remove()}
+function openChat(){$('chat').className='';toast.replaceChildren();const p=panel2('💬 Chat',online().length?'':'Conéctate con un amigo para chatear.');p.style.top='60px';p.style.bottom='auto';
+ const log=row('');log.id='log';chat.forEach(m=>line(log,m));const i=document.createElement('input');i.className='name';i.maxLength=120;i.placeholder='Escribe un mensaje';p.append(i);
+ const send=()=>{const t=i.value.trim();if(!t||!online().length)return;for(const c of online())c.send({chat:{n:P.name||'Amigo',t}});addChat(P.name||'Yo',t);i.value=''};
+ i.onkeydown=e=>{if(e.key==='Enter')send()};btn('Enviar',send,p);btn('Cerrar',menu,p);log.scrollTop=log.scrollHeight}
+$('chat').onclick=openChat;
 </script>
 </body></html>
