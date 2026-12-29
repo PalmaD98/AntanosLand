@@ -180,6 +180,12 @@ const BIO=[{n:'Pradera',c:[.36,.56,.20],m:'#5f9038',d:.03},{n:'Bosque Antiguo',c
 const biomeAt=(x,y)=>{const wx=x+Math.sin(y*.11)*5,wy=y+Math.sin(x*.09)*5;let m=1e9,t=0;for(const [a,b,k] of SEEDS){const d=(wx-a)**2+(wy-b)**2;if(d<m){m=d;t=k}}return{...BIO[t],i:t}};
 const BIO_GLSL='{vec2 q=p+vec2(sin(p.y*.11),sin(p.x*.09))*5.+(a-.5)*5.;vec3 acc=vec3(0.);float sum=0.,w,dd,town;'+SEEDS.map(([x,y,k])=>`dd=distance(q,vec2(${x}.,${y}.));w=exp(-dd*.3);acc+=vec3(${BIO[k].c.join(',')})*w;sum+=w;`).join('')+'if(sum>1e-9){vec3 bc=acc/sum*(.82+.36*vn(p*.5))*(.92+.16*f);town=smoothstep(14.,24.,distance(p,vec2(9.,12.)));c=mix(c,bc,town);}}';
 const POI_TXT={ruinas:'Ruinas antiguas. Las piedras guardan historias.',camp:'Un campamento de viajeros. El fuego sigue encendido.',circulo:'Un círculo de piedras que vibra con magia.',estanque:'Un estanque de agua clara.',molino:'El molino cruje con el viento.',granja:'Una granja con sus ovejas.',arbol:'Un árbol milenario.',obelisco:'Un obelisco cubierto de runas.'};
+// zonas de monstruos: [x, y, tipo, nombre]; todas fuera de las ciudades
+const CAMPS=[[-28,3,'goblin','Campamento Goblin'],[-50,-4,'slime','Charca de Limos'],[-36,-72,'golem','Cantera de Gólems'],[-36,-108,'wolf','Guarida de Lobos'],[-3,-60,'goblin','Fuerte Goblin'],
+ [-166,-2,'skel','Osario del Desierto'],[-114,-2,'ogre','Campamento Ogro'],[-160,-40,'spider','Nido de Arañas'],[-118,-34,'slime','Pozas Viscosas'],[-60,-136,'wolf','Manada Blanca'],
+ [-118,-102,'golem','Peñón de Gólems'],[-90,-150,'skel','Cripta Helada'],[-76,-66,'spider','Telarañas del Pantano'],[-104,24,'demon','Grieta Demoníaca'],[-176,-132,'demon','Trono de Ceniza'],[-44,28,'ogre','Llano de los Ogros']];
+const campAt=(x,y,d=9)=>CAMPS.find(c=>Math.abs(x-c[0])<=d&&Math.abs(y-c[1])<=d);
+const MOBS={slime:['goblin',35,3],goblin:['goblin',55,5],wolf:['goblin',80,8],spider:['goblin',110,10],skel:['goblin',160,13],ogre:['ogre',280,17],golem:['ogre',450,21],demon:['goblin',380,24]};
 const isRoad=(x,y)=>x===9||y===12||(x===-140&&y>=-120&&y<=12)||(y===-90&&x>=-10&&x<=9)||(y===-120&&x>=-140&&x<=-10)||(x===-10&&y>=-120&&y<=-90);
 const ISLES=[[52,-50,7.2],[52,27,7.2],[52,-118,8]],isle=(x,y)=>ISLES.some(([a,b,r])=>Math.hypot(x-a,y-b)<=r),dock=(x,y)=>((x===36||x===37)&&y===18)||((x===44||x===45)&&(y===-50||y===27||y===-118));const plot=()=>false,zone=(x,y)=>x>=21&&x<=30&&y>=13&&y<=20;
 if(P.house){const back=[{Mineral:10},{Madera:20},{Madera:15,Mineral:5},{Madera:10,Mineral:10}].slice(0,P.house);for(const n of back)for(const k in n)P.inv[k]=(P.inv[k]||0)+n[k];P.house=0}
@@ -1009,7 +1015,8 @@ function decoPiece(o){const c=CITIES[o.city],t=Date.now(),B=(k,L,S,G=0)=>d3(BOX,
  else if(k==='barril'){for(const [x,z,y] of[[-.2,0,.28],[.24,.14,.28],[0,.06,.8]]){d3(CYL,'#7a4a26',[x,y,z],[.42,.52,.42]);d3(CYL,'#44403a',[x,y,z],[.44,.05,.44])}}
  else{B('#6b4423',[0,1.2,0],[.08,2.4,.08]);B(c.pal[2],[.3,1.85,0],[.5,.95,.04]);B('#d9b24a',[.3,1.9,.03],[.2,.2,.02]);d3(BALL,'#d9b24a',[0,2.45,0],[.14,.14,.14])}}
 function walker(o){o.vx??=o.x;o.vy??=o.y;o.vx+=(o.x-o.vx)*.08;o.vy+=(o.y-o.vy)*.08;const m=Math.hypot(o.x-o.vx,o.y-o.vy)>.08;if(m)o.yaw=Math.atan2(o.x-o.vx,o.y-o.vy);at(o.vx+.5,o.vy+.5,o.yaw||0);shade(.8);at(o.vx+.5,o.vy+.5,o.yaw||0);
- human({skin:'#e8b88a',body:o.ropa,legs:'#4a3a2a',wpn:'none',lvl:1,shield:0,walk:m,female:o.fem})}
+ const looks=Object.values(objs).filter(n=>n.t==='npc'&&n.look_&&!!n.fem===!!o.fem),mine=P.look;P.look=looks[(o.city*2+o.nom.length)%looks.length]?.look_||mine;
+ human({hero:1,female:o.fem,skin:'#e8b88a',body:o.ropa,legs:'#4a3a2a',gear:{},wpn:'none',lvl:1,shield:0,walk:m});P.look=mine}
 function model(o){skinM=null;const t=Date.now();
  if(o.t==='lugar')return poiPiece(o);if(o.t==='deco')return decoPiece(o);if(o.t==='aldeano')return walker(o);
  if(o.bk&&o.city!==undefined){at(o.x+.5,o.y+.5);d3(BOX,'#5a381c',[.78,.75,.66],[.07,1.5,.07]);d3(BOX,'#5a381c',[.66,1.45,.66],[.3,.06,.06]);d3(BOX,CITIES[o.city].pal[2],[.6,1.22,.66],[.34,.34,.05]);d3(BALL,'#d9b24a',[.6,1.22,.7],[.16,.16,.04])}
@@ -1053,7 +1060,7 @@ function model(o){skinM=null;const t=Date.now();
  else if(o.t==='shop')building(o);
  else{const k=o.look==='magma'?2.6:o.look==='boss'?2.1:o.t==='ogre'?1.28:1;at(x+.5,y+.5,o.aggro||o.look==='boss'||o.look==='magma'?Math.atan2(P.x-x,P.y-y):o.yaw||0,k);
   flash=o.hurtAt<=t&&t-o.hurtAt<90;
-  if(o.look==='spider')spider(o,walkOf(o,x,y));else human({skin:{skel:'#e8e2cc',demon:'#c0362c',boss:'#7a1f28',magma:'#3a1208'}[o.look]||(o.t==='ogre'?'#a3a35c':'#6fae45'),body:{skel:'#5c5a52',demon:'#3a1c1c',boss:'#1c1620',magma:'#24100c'}[o.look]||(o.t==='ogre'?'#6d4c33':'#8a4b32'),legs:{skel:'#d8d2bc',demon:'#5a1d18',boss:'#2a1d2e',magma:'#1a0a08'}[o.look]||'#4a3826',horns:o.look==='demon'||o.look==='boss'||o.look==='magma',wpn:'club',lvl:1,walk:Math.abs(o.x-x)+Math.abs(o.y-y)>.1,atk:o.atkAt});flash=false;
+  if(o.look==='spider')spider(o,walkOf(o,x,y));else if(o.look==='wolf'||o.look==='slime'||o.look==='golem')beast(o,Math.hypot(o.x-x,o.y-y)>.1);else human({skin:{skel:'#e8e2cc',demon:'#c0362c',boss:'#7a1f28',magma:'#3a1208'}[o.look]||(o.t==='ogre'?'#a3a35c':'#6fae45'),body:{skel:'#5c5a52',demon:'#3a1c1c',boss:'#1c1620',magma:'#24100c'}[o.look]||(o.t==='ogre'?'#6d4c33':'#8a4b32'),legs:{skel:'#d8d2bc',demon:'#5a1d18',boss:'#2a1d2e',magma:'#1a0a08'}[o.look]||'#4a3826',horns:o.look==='demon'||o.look==='boss'||o.look==='magma',wpn:'club',lvl:1,walk:Math.abs(o.x-x)+Math.abs(o.y-y)>.1,atk:o.atkAt});flash=false;
   if(o.hp<o.max){const f=Math.max(0,o.hp)/o.max;at(x+.5,y+.5,yaw);d3(BOX,'#aa0000',[0,1.4*k+.2,0],[.8,.08,.03],0,[0,0,0],1);d3(BOX,'#00cc00',[-.4*(1-f),1.4*k+.2,.03],[.8*f+.001,.08,.03],0,[0,0,0],1)}}
 }
 const inside=()=>!!BD.F[P.x+','+P.y];
@@ -1136,6 +1143,11 @@ function drawPet(){if(!pet)return;const t=Date.now();pet.vx+=(pet.x-pet.vx)*.18;
   if(f)for(let i=0;i<5;i++){const h=(t/600+i/5)%1;d3(CONE,i%2?'#ffe066':'#ff7a1a',[Math.sin(i*2.4)*.3,1.15+h*.6,-.2+Math.cos(i*3)*.15],[.16*(1-h),.3*(1-h),.16*(1-h)],0,[0,0,0],1)}}
  const h=pet.type==='lobo'?1.15:1.8,w=Math.max(0,pet.hp)/pet.max;at(pet.vx+.5,pet.vy+.5,yaw);G('#223',[0,h,0],[.7,.07,.03]);G('#3fd0ff',[-.35*(1-w),h,.03],[.7*w+.001,.07,.03])}
 const walkOf=(o,x,y)=>Math.abs(o.x-x)+Math.abs(o.y-y)>.1;
+function beast(o,walk){const t=Date.now(),q=(t-(o.atkAt||0))/400,b=q<1?Math.sin(q*3.14)*.25:0,C=c=>flash?'#ffffff':c,p=t/130+o.hx;
+ if(o.look==='slime'){const j=Math.abs(Math.sin(t/(walk?170:420)+o.hx)),h=.5+j*.2;d3(BALL,C('#4fce6a'),[0,h/2,b],[.85-j*.15,h,.85-j*.15]);d3(BALL,C('#8cf0a0'),[-.16,h*.82,.12+b],[.2,.12,.16]);for(const e of[-.14,.14])d3(BALL,'#10241a',[e,h*.62,.37+b],[.09,.12,.06])}
+ else if(o.look==='wolf'){const g_=C('#7d818c'),d=C('#5b5f6b'),bob=walk?Math.abs(Math.sin(p))*.05:0;d3(BALL,g_,[0,.48+bob,-.05],[.44,.4,.85]);d3(BALL,g_,[0,.66+bob,.4+b],[.34,.32,.34]);d3(BALL,d,[0,.6+bob,.6+b],[.18,.15,.26]);d3(BALL,'#14100e',[0,.62+bob,.72+b],[.07,.06,.06]);
+  for(const e of[-.11,.11]){d3(CONE,d,[e,.86+bob,.34+b],[.13,.22,.1]);d3(BALL,'#ffd23f',[e*.8,.71+bob,.55+b],[.06,.05,.04],0,[0,0,0],1)}for(const [e,z,f] of[[-.16,.25,0],[.16,.25,3.14],[-.16,-.32,3.14],[.16,-.32,0]])d3(CYL,d,[e,.18,z+(walk?Math.sin(p+f)*.13:0)],[.12,.38,.12]);d3(BALL,g_,[0,.6+bob,-.55],[.14,.16,.42],.5)}
+ else{const s_=C('#8a857c'),d=C('#6a655e'),sw=walk?Math.sin(p*.6)*.14:0;d3(ROCKS[0],s_,[0,.86,0],[.95,.85,.68]);d3(ROCKS[1],d,[0,1.42,.06+b],[.44,.4,.42]);for(const e of[-1,1]){d3(ROCKS[2],s_,[e*.62,1.05,sw*e],[.46,.5,.46]);d3(ROCKS[1],d,[e*.68,.55,-sw*e+b],[.38,.48,.38]);d3(ROCKS[0],d,[e*.24,.24,-sw*e],[.36,.52,.4]);d3(BALL,'#7ff0ff',[e*.1,1.45,.27+b],[.08,.06,.05],0,[0,0,0],1)}d3(BALL,'#7ff0ff',[0,.95,.34],[.16,.2,.08],0,[0,0,0],1)}}
 function spider(o,w){const t=Date.now(),q=(t-(o.atkAt||0))/400,b=q<1?Math.sin(q*3.14)*.2:0,c=flash?'#ffffff':'#2a2230';
  d3(BALL,c,[0,.38,-.22],[.62,.45,.7]);d3(BALL,c,[0,.36+b,.22],[.4,.32,.4]);d3(BALL,'#b3261e',[0,.62,-.25],[.14,.06,.3]);
  for(const a of[-.08,.08])d3(BALL,'#ff3b2f',[a,.45+b,.42],[.07,.07,.05],0,[0,0,0],1);
@@ -1309,10 +1321,10 @@ function draw(){
  const px0=Math.round(vx),py0=Math.round(vy);
  skinM=null;const R=Math.min(MOB?13:24,14+Math.max(0,Math.round((asp-1)*8)));
  if(room){const r=INT[room];for(let y=r.y;y<r.y+7;y++)for(let x=r.x;x<r.x+9;x++)itile(x,y,room)}
- else for(let y=Math.max(Y0,py0-R);y<Math.min(H,py0+R+1);y++)for(let x=Math.max(X0,px0-R);x<Math.min(py0>=36?W:MW,px0+R+1);x++){if(!vis(x,y,1.15))continue;if(y>=36){skinM=rockSkin[(x+y)%3];dtile(x,y);skinM=null;continue}at(x+.5,y+.5);if((!MOB||Math.abs(x-vx)+Math.abs(y-vy)<8)&&!((x<-12||y<-12)&&[4,5,7].includes(biomeAt(x,y).i))){skinM=bushSkin;scenery(x,y,water(x,y));skinM=null}const wt=water(x,y),n=(x*73+y*151)%29,top=wt?-.15+Math.sin(Date.now()/500+x+y)*.03:0;
+ else for(let y=Math.max(Y0,py0-R);y<Math.min(H,py0+R+1);y++)for(let x=Math.max(X0,px0-R);x<Math.min(py0>=36?W:MW,px0+R+1);x++){if(!vis(x,y,1.15))continue;if(y>=36){skinM=rockSkin[(x+y)%3];dtile(x,y);skinM=null;continue}at(x+.5,y+.5);if((!MOB||Math.abs(x-vx)+Math.abs(y-vy)<8)&&!((x<-12||y<-12)&&[4,5,7].includes(biomeAt(x,y).i))&&!cityAt(x,y)){skinM=bushSkin;scenery(x,y,water(x,y));skinM=null}const wt=water(x,y),n=(x*73+y*151)%29,top=wt?-.15+Math.sin(Date.now()/500+x+y)*.03:0;
   at(x+.5,y+.5);{const isl=x>35&&!wt,core=isl&&isle(x-1,y)&&isle(x+1,y)&&isle(x,y-1)&&isle(x,y+1),dk=dock(x,y);
    const rv=wt&&x<36&&river(x,y);gl.uniform1f(U.I,dk?0:wt&&!rv?3:isl?2:1);d3(BOX,dk?'#8a5f38':wt&&!rv?(x>35?'#2f6799':'#3b6ea5'):isl?(y<-90?'#e8eef6':core?(y>18?'#61514a':'#74944a'):'#d6bf80'):'#588238',[0,(wt&&!rv?-.15:0)-.3,0],[1,.6,1]);gl.uniform1f(U.I,0)}
-  if(!wt&&x<36&&x!==9&&y!==12){if(n<9)d3(CONE,'#77a84a',[.2,.09,n*.03-.1],[.14,.2,.14]);if(n===5||n===17)d3(BALL,n===5?'#f4d03f':'#e56b8a',[-.2,.08,.2],[.12,.12,.12])}}
+  if(!wt&&x<36&&x!==9&&y!==12&&!cityAt(x,y)&&!isRoad(x,y)&&!((x<-12||y<-12)&&[3,4,5,7].includes(biomeAt(x,y).i))){if(n<9)d3(CONE,'#77a84a',[.2,.09,n*.03-.1],[.14,.2,.14]);if(n===5||n===17)d3(BALL,n===5?'#f4d03f':'#e56b8a',[-.2,.08,.2],[.12,.12,.12])}}
  for(const o of Object.values(objs))if(!o.dead&&roomAt(o.x,o.y)===room&&Math.abs(o.x-vx)<R+3&&Math.abs(o.y-vy)<R+3&&vis(o.x,o.y,1.6))model(o);
  if(!room)house();
  const adj=target&&!target.dead&&!path.length&&reach(target),wpn=adj&&({tree:'axe',rock:'pick',fish:'rod'})[target.t]||(staff()?'staff':bow()?'bow':P.eq.arma?'sword':'none');
@@ -1491,7 +1503,7 @@ const placeName=o=>o.bk&&o.city!==undefined&&SHOPS[o.bk]?INT[o.bk].i+' '+SHOPS[o
  for(const k of Object.keys(objs)){const o=objs[k];if(o.y>=0&&o.y<36&&Math.hypot(o.x-52,o.y-9)<=8){delete objs[k];o.y-=59;if(o.hy!==undefined)o.hy-=59;objs[o.x+','+o.y]=o}}
  const svc={};for(const o of Object.values(objs))if(o.bk&&o.t!=='exit')svc[o.bk]||=o;
  const port=Object.values(objs).find(o=>o.t==='port');if(port)objs['46,-119']={...port,x:46,y:-119};
- CITIES.forEach((c,ci)=>{const put=(dx,dy,o)=>{const x=c.x+dx,y=c.y+dy;objs[x+','+y]={dead:0,hp:1,max:1,...o,x,y,hx:x,hy:y,city:ci}};
+ CITIES.forEach((c,ci)=>{const put=(dx,dy,o)=>{const x=c.x+dx,y=c.y+dy;objs[x+','+y]={dead:0,hp:1,max:1,...o,x,y,vx:x,vy:y,hx:x,hy:y,city:ci}};
   for(let i=-13;i<=13;i++)if(Math.abs(i)>2)for(const [a,b] of[[i,-13],[i,13],[-13,i],[13,i]])put(a,b,{t:Math.abs(i)===13||Math.abs(i)===3?'torre':'muro'});
   put(3,3,{t:'fuente'});
   const spots=[[-8,-8],[-4,-8],[4,-8],[8,-8],[-8,-4],[8,-4],[-8,4],[8,4]];Object.values(svc).slice(0,8).forEach((o,i)=>put(...spots[i],{...o,pal:c.pal}));
@@ -1506,12 +1518,17 @@ function poi(i,j){const v=Math.abs(Math.sin(i*91.7+j*47.3)*43758.5453)%1,x=i*36+
 // el campo se crea por sectores cerca de los jugadores y se libera al alejarse
 const CH=16,chunks=new Map(),TPL={tree:{...Object.values(objs).find(o=>o.t==='tree')},rock:{...Object.values(objs).find(o=>o.t==='rock'&&!o.ore)},gob:{...Object.values(objs).find(o=>o.t==='goblin'&&!o.look)},ogre:{...Object.values(objs).find(o=>o.t==='ogre'&&!o.look)}};
 function genChunk(cx,cy){const made=[],h=(a,b,n=0)=>{const v=Math.sin(a*127.1+b*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
+ for(const [a,b,look] of CAMPS){const [t,hp,power]=MOBS[look],m=1+Math.hypot(a-9,b-12)/220;
+  for(let i=0;i<8;i++){const x=Math.round(a+Math.cos(i*2.4)*(2+i*.6)),y=Math.round(b+Math.sin(i*2.4)*(2+i*.6)),k=x+','+y;
+   if(Math.floor(x/CH)!==cx||Math.floor(y/CH)!==cy||objs[k]||isRoad(x,y)||cityAt(x,y)||water(x,y))continue;
+   made.push(objs[k]={...TPL[t==='ogre'?'ogre':'gob'],t,look:look==='goblin'||look==='ogre'?undefined:look,x,y,hx:x,hy:y,vx:x,vy:y,yaw:i,dir:null,hp:Math.round(hp*m),max:Math.round(hp*m),power:Math.round(power*m),dead:0,aggro:false,raider:false})}}
  for(let y=cy*CH;y<cy*CH+CH;y++)for(let x=cx*CH;x<cx*CH+CH;x++){
   if((x>=0&&y>=0)||x>=33||x<X0+4||y<Y0+4||y>=36||objs[x+','+y]||isRoad(x,y)||cityAt(x,y)||Math.abs(x-riverX(y))<4)continue;
   const q=poi(Math.floor(x/36),Math.floor(y/36));if(q&&q.x===x&&q.y===y){objs[x+','+y]={t:'lugar',kind:q.kind,x,y,hx:x,hy:y,hp:1,max:1,dead:0};made.push(objs[x+','+y]);continue}if(q&&Math.abs(q.x-x)<4&&Math.abs(q.y-y)<4)continue;
   const v=h(x,y),forest=h(Math.floor(x/9),Math.floor(y/9),3),dist=Math.hypot(x-9,y-12),bio=biomeAt(x,y).i;
+  if(campAt(x,y,7))continue;
   const kind=v<BIO[bio].d*(forest>.55?1.3:.35)?'tree':v>.985?'rock':v>.972&&v<.975&&dist>25?(dist>110?'ogre':'gob'):null;if(!kind)continue;
-  const o={...TPL[kind],x,y,dead:0,aggro:false,raider:false};if(o.hx!==undefined){o.hx=x;o.hy=y}
+  const o={...TPL[kind],x,y,vx:x,vy:y,yaw:0,dir:null,dead:0,aggro:false,raider:false};if(o.hx!==undefined){o.hx=x;o.hy=y}
   if(kind==='tree')o.bio=bio;if(kind==='rock'&&o.ore===undefined)o.bio=bio;
   if(kind==='gob'||kind==='ogre'){o.look={3:'spider',5:'skel',7:'demon',4:'skel'}[bio]||o.look;const m=1+dist/90;o.hp=o.max=Math.round((TPL[kind].max||10)*m);o.power=Math.round((TPL[kind].power||0)*m+dist/25)}else o.hp=o.max;
   objs[x+','+y]=o;made.push(o)}
@@ -1522,10 +1539,10 @@ function stream(){const who=[P,...Object.values(NET.peers)].filter(p=>p.y<36&&p.
  for(const [k,list] of chunks){const [a,b]=k.split(',').map(Number);if(who.every(p=>Math.max(Math.abs(a-Math.floor(p.x/CH)),Math.abs(b-Math.floor(p.y/CH)))>3)){for(const o of list)for(const key in objs)if(objs[key]===o){delete objs[key];break}chunks.delete(k)}}
  P.seen||={};const sk=Math.floor(P.x/CH)+','+Math.floor(P.y/CH);if(P.y<36&&P.x<MW&&!P.seen[sk]){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)P.seen[(Math.floor(P.x/CH)+i)+','+(Math.floor(P.y/CH)+j)]=1;save()}}
 stream();setInterval(stream,700);
-setInterval(()=>{if(document.hidden||NET.guest)return;for(const o of Object.values(objs)){const mob=isMob(o);
+setInterval(()=>{if(document.hidden||NET.guest)return;for(const o of Object.values(objs)){const mob=isMob(o);if(mob&&o.aggro&&!o.raider&&cityAt(P.x,P.y))o.aggro=false;
  if(!(mob||o.t==='aldeano')||o.dead||o.aggro||o.raider||o.look==='boss'||o.look==='magma'||Math.random()>.28||Math.abs(o.x-P.x)>18||Math.abs(o.y-P.y)>18)continue;
  const hx=o.hx??o.x,hy=o.hy??o.y,R=o.t==='aldeano'?7:4,d=o.dir&&Math.random()<.65?o.dir:[[1,0],[-1,0],[0,1],[0,-1]][rand(4)],x=o.x+d[0],y=o.y+d[1];o.dir=null;
- if(Math.abs(x-hx)>R||Math.abs(y-hy)>R||solid(x,y)||(x===P.x&&y===P.y)||walled(o.x,o.y,x,y,1))continue;o.dir=d;move(o,x,y)}},650);
+ if(Math.abs(x-hx)>R||Math.abs(y-hy)>R||solid(x,y)||(x===P.x&&y===P.y)||(mob&&cityAt(x,y))||walled(o.x,o.y,x,y,1))continue;o.dir=d;move(o,x,y)}},650);
 // mapa del mundo: el dibujo se crea una sola vez y solo se repinta al moverlo
 const MS=5;let mapArt=null;
 function paintMap(){const A={x:X0,y:Y0,w:MW-X0,h:36-Y0},cv=document.createElement('canvas'),g=cv.getContext('2d');const Q=MOB?1.4:2;cv.width=A.w*MS*Q;cv.height=A.h*MS*Q;g.scale(Q,Q);const CW=A.w*MS,CHh=A.h*MS;
@@ -1574,6 +1591,7 @@ function paintMap(){const A={x:X0,y:Y0,w:MW-X0,h:36-Y0},cv=document.createElemen
  // pueblo de inicio
  for(const [x,y] of[[5,9],[7,8],[5,14],[7,16],[12,9],[11,15]])roof(x,y,['#e2c79a','#6b4423','#8a3b1c','#a84c26'],2.2,2.2);
  for(let j=-5;j<2;j++)for(let i=-6;i<1;i++){const q=poi(i,j);if(q){g.font='16px sans-serif';g.textAlign='center';g.fillText({ruinas:'🏛️',camp:'⛺',circulo:'🗿',estanque:'💧',molino:'🌾',granja:'🐑',arbol:'🌳',obelisco:'🔮'}[q.kind],X(q.x),Y(q.y))}}
+ g.font='15px sans-serif';g.textAlign='center';for(const c of CAMPS){disc(X(c[0]),Y(c[1])-5,11,'rgba(120,20,16,.75)');g.fillStyle='#fff';g.fillText('⚔️',X(c[0]),Y(c[1]))}
  return cv}
 function openMap(){if($('wmap'))return;const el=(t,css,txt)=>Object.assign(document.createElement(t),{className:css||'',textContent:txt||''});
  mapArt||=paintMap();
@@ -1627,7 +1645,7 @@ const mmc=$('mmc'),mg=mmc.getContext('2d'),runBtn=$('run');
 function runLabel(){runBtn.textContent=P.run?'🏃 Corriendo':'🚶 Caminando';runBtn.classList.toggle('on',!!P.run);runBtn.setAttribute('aria-pressed',!!P.run)}
 runBtn.onclick=()=>{P.run=!P.run;runLabel();save();say(P.run?'Modo correr.':'Modo caminar.')};runLabel();
 $('pbtn').onclick=()=>coop();
-const zoneName=(x,y)=>roomAt(x,y)?INT[roomAt(x,y)].n:y>=36?(x>=44?'Abismo de Lava':'Cueva'):x>35&&isle(x,y)?(y>18?'I. Ceniza':y<-90?'I. Escarcha':'I. Calavera'):cityAt(Math.round(x),Math.round(y))?.n||(x<-12||y<-12?biomeAt(x,y).n:'Pueblo');
+const zoneName=(x,y)=>roomAt(x,y)?INT[roomAt(x,y)].n:y>=36?(x>=44?'Abismo de Lava':'Cueva'):x>35&&isle(x,y)?(y>18?'I. Ceniza':y<-90?'I. Escarcha':'I. Calavera'):cityAt(Math.round(x),Math.round(y))?.n||campAt(x,y)?.[3]||(x<-12||y<-12?biomeAt(x,y).n:'Pueblo');
 const bg={};
 function area(x,y){const k=roomAt(x,y);if(k){const r=INT[k];return{k,x0:r.x,y0:r.y,w:9,h:7}}return y>=36?(x>=44?{k:'lava',x0:44,y0:36,w:W-44,h:H-36}:{k:'cueva',x0:0,y0:36,w:42,h:H-36}):{k:'mundo',x0:X0,y0:Y0,w:MW-X0,h:36-Y0}}
 function terrain(a){const k=a.k;if(bg[k])return bg[k];
