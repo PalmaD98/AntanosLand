@@ -993,7 +993,7 @@ function skillCape(k,step){const [col,,logo]=SKCAPE[k],a=.12+Math.abs(step)*.35,
 const near=o=>Math.abs(P.x-o.x)+Math.abs(P.y-o.y)===1;
 const DISC=lathe([[0,.5],[0,0]],MOB?10:18);
 function shade(w){const q=base.q;base.q=0;gl.depthMask(false);for(const [m,al,h] of MOB?[[1.05,.38,.014]]:[[1.3,.2,.012],[.85,.3,.016]]){gl.uniform1f(U.x,1-al);d3(DISC,'#0a1020',[-.12*w,h,-.08*w],[w*m,1,w*m*.85],0,[0,0,0],1)}gl.uniform1f(U.x,0);gl.depthMask(true);base.q=q}
-function cityPiece(o){const c=CITIES[o.city],B=(k,L,S)=>d3(BOX,k,L,S);at(o.x+.5,o.y+.5);
+function cityPiece(o){const c=CITIES[o.city];if(!c)return;const B=(k,L,S)=>d3(BOX,k,L,S);at(o.x+.5,o.y+.5);
  if(o.t==='muro'){B(c.wall,[0,.6,0],[1.02,1.2,1.02]);for(const a of[-.3,.3])B(c.wall,[a,1.32,a],[.34,.26,.34])}
  else if(o.t==='torre'){d3(CYL,c.wall,[0,1.3,0],[1.5,2.6,1.5]);d3(CONE,c.pal[2],[0,3.2,0],[1.9,1.4,1.9]);B('#d9b24a',[0,4.2,0],[.06,.7,.06]);B(c.pal[3],[.26,4.35,0],[.5,.3,.04])}
  else{d3(CYL,c.wall,[0,.18,0],[2.4,.36,2.4]);d3(CYL,'#4f9ad0',[0,.38,0],[2.1,.04,2.1]);d3(CYL,c.wall,[0,.8,0],[.34,1.2,.34]);d3(CYL,c.wall,[0,1.4,0],[.9,.14,.9]);
@@ -1179,7 +1179,7 @@ function mountView(face){const t=Date.now(),q=Math.min(1,(t-mountAt)/750),e=q*q*
  const side=(1-k)*.8,yy=(d.back-.55+bob)*k+Math.sin(k*3.14159)*.55;
  at(vx+.5+Math.cos(face)*side,vy+.5-Math.sin(face)*side,face,1,yy);base.q=pitch2*k;
  return k>.55?{pose:'ride',q:1,wpn:'none',shield:0,walk:false}:{wpn:'none',shield:0,walk:false}}
-function effects(){if(isMob(target)&&!target.dead){const o=target,k=o.look==='magma'?2.5:o.look==='boss'?2:o.t==='ogre'?1.25:1,a=Date.now()/600;at((o.vx??o.x)+.5,(o.vy??o.y)+.5);for(let i=0;i<16;i++){const q=i/16*6.283+a;d3(BOX,'#ff2a1a',[Math.cos(q)*.62*k,.07,Math.sin(q)*.62*k],[.14,.05,.14],0,[0,0,0],1)}d3(CONE,'#ff2a1a',[0,1.72*k+.3+Math.sin(a*4)*.07,0],[.28,-.32,.28],0,[0,0,0],1)}{const b=boss();if(b.aggro&&!b.dead){at(b.x+.5,b.y+.5);d3(CONE,'#ffc93c',[0,3.55,0],[.7,.5,.7],0,[0,0,0],1);if(b.mark){at(b.mark[0]+.5,b.mark[1]+.5);for(let i=0;i<14;i++)d3(BOX,'#ffb02e',[Math.cos(i*.45)*1.2,.07,Math.sin(i*.45)*1.2],[.16,.05,.16],0,[0,0,0],1);d3(BALL,'#ff5a1a',[0,Math.max(.3,(b.meteor-Date.now())/150),0],[.6,.6,.6],0,[0,0,0],1)}if(b.slam&&b.slam-Date.now()<1500){const q=1-(b.slam-Date.now())/1500;for(let i=0;i<40;i++){const a=i*.157;for(const r of[3.6,3.6*q])d3(BOX,'#ff2a1a',[Math.cos(a)*r,.06,Math.sin(a)*r],[.2,.05,.2],0,[0,0,0],1)}}}}
+function effects(){if(isMob(target)&&!target.dead){const o=target,k=o.look==='magma'?2.5:o.look==='boss'?2:o.t==='ogre'?1.25:1,a=Date.now()/600;at((o.vx??o.x)+.5,(o.vy??o.y)+.5);for(let i=0;i<16;i++){const q=i/16*6.283+a;d3(BOX,'#ff2a1a',[Math.cos(q)*.62*k,.07,Math.sin(q)*.62*k],[.14,.05,.14],0,[0,0,0],1)}d3(CONE,'#ff2a1a',[0,1.72*k+.3+Math.sin(a*4)*.07,0],[.28,-.32,.28],0,[0,0,0],1)}{const b=boss();if(b&&b.aggro&&!b.dead){at(b.x+.5,b.y+.5);d3(CONE,'#ffc93c',[0,3.55,0],[.7,.5,.7],0,[0,0,0],1);if(b.mark){at(b.mark[0]+.5,b.mark[1]+.5);for(let i=0;i<14;i++)d3(BOX,'#ffb02e',[Math.cos(i*.45)*1.2,.07,Math.sin(i*.45)*1.2],[.16,.05,.16],0,[0,0,0],1);d3(BALL,'#ff5a1a',[0,Math.max(.3,(b.meteor-Date.now())/150),0],[.6,.6,.6],0,[0,0,0],1)}if(b.slam&&b.slam-Date.now()<1500){const q=1-(b.slam-Date.now())/1500;for(let i=0;i<40;i++){const a=i*.157;for(const r of[3.6,3.6*q])d3(BOX,'#ff2a1a',[Math.cos(a)*r,.06,Math.sin(a)*r],[.2,.05,.2],0,[0,0,0],1)}}}}
  const now=Date.now(),U1=(col,L,S,m=BOX)=>d3(m,col,L,S,0,[0,0,0],1),ring=(n,r,y,col,S,turn=0,m=BOX)=>{for(let i=0;i<n;i++){const a=i/n*6.283+turn;U1(col,[Math.cos(a)*r,y,Math.sin(a)*r],S,m)}};
  if(guard>now){at(vx+.5,vy+.5);ring(10,.7,.9+Math.sin(now/200)*.15,'#ffd23f',[.12,.34,.12],now/300);ring(16,.8,.08,'#ffe9a0',[.14,.04,.14],-now/500)}
  for(const o of Object.values(objs))if(o.stun>now&&!o.dead){at(o.x+.5,o.y+.5);ring(6,.55,.35,'#bfefff',[.22,.75,.22],.4,CONE);ring(5,.4,1.5,'#ffffff',[.08,.08,.08],now/250,BALL)}
@@ -1310,6 +1310,7 @@ function draw(){
   if(MOB){const n=performance.now();if(n-lastF<30){requestAnimationFrame(draw);return}
    // si el teléfono no alcanza, baja la resolución; si va sobrado, la recupera
    if(n-lastF<250){fSum+=n-lastF;if(++fN===45){const av=fSum/fN;rs=av>44?Math.max(.65,rs-.1):av<37?Math.min(1,rs+.05):rs;fN=fSum=0}}lastF=n}
+  requestAnimationFrame(draw); // se pide primero: si algo falla, el siguiente cuadro sigue
  const d=Math.min(devicePixelRatio||1,MOB?1.1:2)*(MOB?rs:1),w=c.clientWidth,h=c.clientHeight;
  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  asp=w/h;gl.viewport(0,0,c.width,c.height);const L=light(),dusk=L*(1-L)*4,room=roomAt(P.x,P.y),sky=room?[.08,.06,.04]:P.y>=36?(P.x>=44?[.2,.045,.02]:[.05,.035,.08]):[[.07,.09,.2],[.56,.72,.82],[.3,.1,-.12]].reduce((a,c,i)=>i===0?c:i===1?a.map((v,j)=>v+(c[j]-v)*L):a.map((v,j)=>v+c[j]*dusk),null);gl.uniform1f(U.V,room||P.y>=36?1:.6+.4*L);const out=!room&&P.y<36,cl_=weather();rainK+=((out&&cl_===1?1:0)-rainK)*.02;fogK+=((out&&cl_===2?1:0)-fogK)*.02;const gray=[.62,.65,.68].map(v=>v*(.25+.75*L)),gk=Math.max(fogK,rainK*.7);sky.forEach((v,i)=>sky[i]=v+(gray[i]-v)*gk);
@@ -1360,8 +1361,7 @@ function draw(){
  drawPet();
  drawMascot();
  effects();
- requestAnimationFrame(draw);
-}
+ }
 function cross(x,y){const d=document.createElement('div');d.className='cruz';d.textContent='✕';d.style.left=x+'px';d.style.top=y+'px';document.body.append(d);setTimeout(()=>d.remove(),600)}
 c.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(4,Math.min(18,dist*(e.deltaY>0?1.1:.9)))},{passive:false});
 const touch=new Map();let moved=0;
@@ -1437,14 +1437,16 @@ setInterval(tick,220);stepPlayer();setInterval(act,1100);draw();
 c.addEventListener('webglcontextlost',e=>e.preventDefault());c.addEventListener('webglcontextrestored',()=>{save();location.reload()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('Listo para jugar sin conexión.')).catch(()=>{});
 </script><script>
-const KEYS=['F','E','R','D','T','W','X'];const conns={};const online=()=>Object.values(conns).filter(c=>c.open);let seenBD='',nid=0,status='';
+const KEYS=['F','E','R','D','T','W','X'];const conns={};const online=()=>Object.values(conns).filter(c=>c.open);let seenBD='',nid=0,status='';const SYNC=new Set(['tree','rock','fish','goblin','ogre']),NEAR=30;
 for(const o of Object.values(objs))o.id=o.hx+','+o.hy;
 const house_=()=>JSON.stringify(KEYS.map(k=>BD[k]));
-function start(guest){NET.on=true;if(guest){NET.own=JSON.parse(JSON.stringify(BD));NET.clock=P.clock;NET.guest=true}seenBD=guest?house_():''}
+function start(guest){NET.on=true;if(guest){NET.own=JSON.parse(JSON.stringify(BD));NET.clock=P.clock;NET.guest=true;for(const o of Object.values(objs))if(SYNC.has(o.t)){o.hp=o.net=o.max;o.dead=0;o.aggro=false;o.hold=0}}seenBD=guest?house_():''}
 function packet(c){const adj=target&&!target.dead&&!path.length&&reach(target),tw=adj&&({tree:'axe',rock:'pick',fish:'rod'})[target.t];const me={hg:healSent,name:P.name,pet:pet&&{type:pet.type,x:pet.x,y:pet.y,face:pet.face,hp:pet.hp,max:pet.max,atk:Date.now()-pet.atk},mas:P.pets[P.petOn]?P.petOn:null,riding:!!P.riding,mount:P.mount,mname:P.mounts[P.mount]?.name,tx:tw?target.x:0,ty:tw?target.y:0,x:P.x,y:P.y,female:P.female,look:P.look,gear:{type:arm()[0],n:gear('armadura'),v:aname()},wpn:tw||(staff()?'staff':bow()?'bow':P.eq.arma?'sword':'none'),lvl:tw?P.tool:gear('arma')||1,atk:Date.now()-heroAt,run:!!P.run,wg:P.wings?1:0,wc:P.wc,fly:!!P.fly,wv:wname(),sh:twoHand()?0:gear('escudo'),cs:capeOf(),lc:lavaLook(),hp:P.hp,mhp:maxHp()},m={p:me};
  const h=house_();if(NET.guest){if(h!==seenBD){m.bd=h;seenBD=h}}else{if(h!==c.seen){m.bd=h;c.seen=h}m.ps=[['host',me],...online().filter(x=>x!==c&&NET.peers[x.peer]).map(x=>{const f=NET.peers[x.peer];return[x.peer,{...f,atk:Date.now()-f.at}]})]}
- if(NET.guest){m.hits=[];for(const o of Object.values(objs))if(o.net!==undefined&&o.hp<o.net){m.hits.push([o.id,o.net-o.hp]);o.net=o.hp;o.hold=Date.now()+1500}}
- else{m.clock=P.clock;m.w=Object.values(objs).filter(o=>!STATIC.has(o.t)).map(o=>[o.id||(o.id='n'+ ++nid),o.t,o.look||0,o.x,o.y,o.hp,o.max,o.power||0,o.dead?Math.max(1,o.dead-Date.now()):0,o.aggro?1:0,o.raider?1:0])}
+ if(NET.guest){m.hits=[];for(const o of Object.values(objs))if(SYNC.has(o.t)&&o.hp<(o.net??o.max)){m.hits.push([o.id,(o.net??o.max)-o.hp]);o.net=o.hp;o.hold=Date.now()+1500}}
+ else{m.clock=P.clock;const q=NET.peers[c.peer];
+  if(q){if(q.y<36&&q.x<MW&&!chunks.has(Math.floor(q.x/CH)+','+Math.floor(q.y/CH)))stream();m.r=[q.x,q.y];
+   m.w=Object.values(objs).filter(o=>SYNC.has(o.t)&&(o.raider||o.look==='boss'||o.look==='magma'||Math.abs(o.x-q.x)<=NEAR&&Math.abs(o.y-q.y)<=NEAR&&(isMob(o)||o.dead||o.hp<o.max))).map(o=>[o.id||(o.id='n'+ ++nid),o.t,o.look||0,o.x,o.y,o.hp,o.max,o.power||0,o.dead?Math.max(1,o.dead-Date.now()):0,o.aggro?1:0,o.raider?1:0])}}
  return m}
 function seen(id,p){const f=NET.peers[id]||{};const tool=['axe','pick'].includes(p.wpn),hit=tool&&p.atk<300&&Date.now()-(f.sp||0)>700;if(hit)spark(p.tx,p.ty,p.wpn==='axe'?'#c9955a':'#ffd27a');
  if(p.hg&&f.x!==undefined&&p.hg.t!==f.ht&&Math.hypot(p.x-P.x,p.y-P.y)<=5){P.hp=Math.min(maxHp(),P.hp+p.hg.n);if(pet)pet.hp=Math.min(pet.max,pet.hp+p.hg.n);fxAdd('group',P.x,P.y);SFX.heal();say(`${p.name||'Tu aliado'} te curó +${p.hg.n}.`);ui()}
@@ -1455,11 +1457,22 @@ function recv(m,c){if(NET.guest){for(const id in NET.peers)if(!m.ps.some(q=>q[0]
  if(!NET.guest){for(const [id,d] of m.hits||[]){const o=Object.values(objs).find(o=>o.id===id);if(!o||o.dead)continue;o.hp-=d;o.hurtAt=Date.now()+200;if(isMob(o)){o.aggro=true;o.foe=c.peer}
    if(o.hp<=0){o.aggro=false;o.dead=Date.now()+(o.respawn||(o.t==='ogre'?60000:12000));if(target===o)target=null}}return}
  P.clock=m.clock;const night=tod()>=DAY,left=(night?CYCLE:DAY)-tod();$('clk').textContent=`${night?'🌙':'☀️'} Día ${dayN()} · ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
- const old={};for(const k in objs){const o=objs[k];if(!STATIC.has(o.t)){old[o.id]=o;delete objs[k]}}
- for(const [id,t,look,x,y,hp,max,power,dead,aggro,raider] of m.w){const o=old[id]||{id,t,look:look||undefined,hx:x,hy:y,vx:x,vy:y};
-  if(!(o.hold>Date.now()||o.hp<o.net)){Object.assign(o,{x,y,max,power,raider:!!raider,aggro:!!aggro,dead:dead?Date.now()+dead:0,hp,net:hp})}
-  objs[o.x+','+o.y]=o}
+ if(m.w)syncWorld(m.w,...m.r);
  if(target&&(target.dead||!Object.values(objs).includes(target)))target=null}
+function syncWorld(list,cx,cy){if(!chunks.has(Math.floor(P.x/CH)+','+Math.floor(P.y/CH)))stream();
+ const byId=new Map(),listed=new Set(),moved=[],now=Date.now();
+ for(const k in objs){const o=objs[k];if(!SYNC.has(o.t))continue;if(byId.has(o.id))delete objs[k];else byId.set(o.id,[k,o])}
+ for(const [id,t,look,x,y,hp,max,power,dead,aggro,raider] of list){listed.add(id);let [k,o]=byId.get(id)||[];
+  if(!o){const T=TPL[t==='goblin'?'gob':t];o={...T,id,t,look:look||undefined,x,y,hx:x,hy:y,vx:x,vy:y,yaw:0,dir:null};moved.push(o)}
+  else if(o.x!==x||o.y!==y){delete objs[k];moved.push(o)}
+  if(!(o.hold>now||o.hp<(o.net??o.max)))Object.assign(o,{x,y,max,power,raider:!!raider,aggro:!!aggro,dead:dead?now+dead:0,hp,net:hp});
+  else{o.x=x;o.y=y}}
+ // lo que el anfitrión ya no envía: criaturas que se fueron o recursos que reaparecieron
+ for(const [id,[k,o]] of byId){if(listed.has(id)||o.look==='boss'||o.look==='magma')continue;
+  const near=Math.abs(o.x-cx)<=NEAR-2&&Math.abs(o.y-cy)<=NEAR-2;
+  if(o.raider||isMob(o)&&near)delete objs[k];
+  else if(near&&!isMob(o)&&!(o.hold>now||o.hp<(o.net??o.max))){o.dead=0;o.hp=o.net=o.max}}
+ for(const o of moved){const k=o.x+','+o.y,q=objs[k];objs[q&&!SYNC.has(q.t)?k+'#'+o.id:k]=o}}
 function drawFriend(){for(const [id,f] of Object.entries(NET.peers))if(roomAt(f.x,f.y)===roomAt(P.x,P.y))drawOne(f,id)}
 const PCOL=['#ffd23f','#3fd0ff','#7dff6a','#ff6ad5'],myId=()=>NET.guest?NET.me:'host';
 function colorOf(id){const ids=[...new Set([...Object.keys(NET.peers),myId()])].filter(i=>i!=='host').sort();ids.unshift('host');return PCOL[Math.max(0,ids.indexOf(id))%4]}
@@ -1479,7 +1492,7 @@ function link(c,guest){conns[c.peer]=c;let timer=0,full=false,ok=false;
  const fail=msg=>{if(ok)return;clearTimeout(wait);status=msg;say(msg);coop()};
  const wait=setTimeout(()=>{if(!ok&&!full){c.close();if(conns[c.peer]===c)delete conns[c.peer];if(guest)fail('No se logró conectar. Revisen que el anfitrión tenga el juego abierto y prueben otra red (wifi o datos).')}},20000);
  c.on('open',()=>{ok=true;clearTimeout(wait);start(guest);status='Conectados.';if(inCoop())menu();say(guest?'👥 ¡Conectado!':`👥 Entró un jugador: ${online().length+1}/4.`);let prev=Date.now();c.last=prev;timer=setInterval(()=>{const n=Date.now();if(n-prev>5000)c.last=n;prev=n;
-  if(n-c.last>(guest?30000:15000)){c.close();return gone()}if(c.open)c.send(packet(c))},200)});
+  if(n-c.last>(guest?30000:15000)){c.close();return gone()}if(c.open&&!(c.dataChannel?.bufferedAmount>65536))c.send(packet(c))},200)});
  c.on('data',m=>{c.last=Date.now();if(m.trade){tradeMsg(m.trade,c,guest);return}if(m.chat){const n=String(m.chat.n||'Amigo').slice(0,14),t=String(m.chat.t||'').slice(0,120);addChat(n,t);if(!guest)for(const x of online())if(x!==c)x.send({chat:{n,t}});return}if(m.bye){c.close();return gone()}if(m.full){full=true;ok=false;clearInterval(timer);clearTimeout(wait);NET.on=false;status='La sala ya está llena: máximo 4 jugadores.';if(NET.guest){NET.guest=false;Object.assign(BD,NET.own)}say(status);coop()}else recv(m,c)});
  c.on('close',gone);function gone(){clearInterval(timer);if(full||conns[c.peer]!==c)return;delete conns[c.peer];delete NET.peers[c.peer];if(NET.guest){save();location.reload()}else if(ok)say(`Un jugador se desconectó: quedan ${online().length+1}/4.`)}}
 function connect(code,guest){const go=()=>{const peer=new Peer(guest?undefined:'antano-'+code);status='Conectando…';NET.code=code;coop();
@@ -1502,8 +1515,8 @@ const placeName=o=>o.bk&&o.city!==undefined&&SHOPS[o.bk]?INT[o.bk].i+' '+SHOPS[o
 { // Isla Calavera se muda lejos, al norte
  for(const k of Object.keys(objs)){const o=objs[k];if(o.y>=0&&o.y<36&&Math.hypot(o.x-52,o.y-9)<=8){delete objs[k];o.y-=59;if(o.hy!==undefined)o.hy-=59;objs[o.x+','+o.y]=o}}
  const svc={};for(const o of Object.values(objs))if(o.bk&&o.t!=='exit')svc[o.bk]||=o;
- const port=Object.values(objs).find(o=>o.t==='port');if(port)objs['46,-119']={...port,x:46,y:-119};
- CITIES.forEach((c,ci)=>{const put=(dx,dy,o)=>{const x=c.x+dx,y=c.y+dy;objs[x+','+y]={dead:0,hp:1,max:1,...o,x,y,vx:x,vy:y,hx:x,hy:y,city:ci}};
+ const port=Object.values(objs).find(o=>o.t==='port');if(port)objs['46,-119']={...port,x:46,y:-119,id:'46,-119'};
+ CITIES.forEach((c,ci)=>{const put=(dx,dy,o)=>{const x=c.x+dx,y=c.y+dy;objs[x+','+y]={dead:0,hp:1,max:1,...o,x,y,vx:x,vy:y,hx:x,hy:y,city:ci,id:'c'+x+','+y}};
   for(let i=-13;i<=13;i++)if(Math.abs(i)>2)for(const [a,b] of[[i,-13],[i,13],[-13,i],[13,i]])put(a,b,{t:Math.abs(i)===13||Math.abs(i)===3?'torre':'muro'});
   put(3,3,{t:'fuente'});
   const spots=[[-8,-8],[-4,-8],[4,-8],[8,-8],[-8,-4],[8,-4],[-8,4],[8,4]];Object.values(svc).slice(0,8).forEach((o,i)=>put(...spots[i],{...o,pal:c.pal}));
@@ -1521,14 +1534,14 @@ function genChunk(cx,cy){const made=[],h=(a,b,n=0)=>{const v=Math.sin(a*127.1+b*
  for(const [a,b,look] of CAMPS){const [t,hp,power]=MOBS[look],m=1+Math.hypot(a-9,b-12)/220;
   for(let i=0;i<8;i++){const x=Math.round(a+Math.cos(i*2.4)*(2+i*.6)),y=Math.round(b+Math.sin(i*2.4)*(2+i*.6)),k=x+','+y;
    if(Math.floor(x/CH)!==cx||Math.floor(y/CH)!==cy||objs[k]||isRoad(x,y)||cityAt(x,y)||water(x,y))continue;
-   made.push(objs[k]={...TPL[t==='ogre'?'ogre':'gob'],t,look:look==='goblin'||look==='ogre'?undefined:look,x,y,hx:x,hy:y,vx:x,vy:y,yaw:i,dir:null,hp:Math.round(hp*m),max:Math.round(hp*m),power:Math.round(power*m),dead:0,aggro:false,raider:false})}}
+   made.push(objs[k]={...TPL[t==='ogre'?'ogre':'gob'],t,look:look==='goblin'||look==='ogre'?undefined:look,x,y,hx:x,hy:y,vx:x,vy:y,yaw:i,dir:null,hp:Math.round(hp*m),max:Math.round(hp*m),power:Math.round(power*m),dead:0,aggro:false,raider:false,id:'k'+k})}}
  for(let y=cy*CH;y<cy*CH+CH;y++)for(let x=cx*CH;x<cx*CH+CH;x++){
   if((x>=0&&y>=0)||x>=33||x<X0+4||y<Y0+4||y>=36||objs[x+','+y]||isRoad(x,y)||cityAt(x,y)||Math.abs(x-riverX(y))<4)continue;
   const q=poi(Math.floor(x/36),Math.floor(y/36));if(q&&q.x===x&&q.y===y){objs[x+','+y]={t:'lugar',kind:q.kind,x,y,hx:x,hy:y,hp:1,max:1,dead:0};made.push(objs[x+','+y]);continue}if(q&&Math.abs(q.x-x)<4&&Math.abs(q.y-y)<4)continue;
   const v=h(x,y),forest=h(Math.floor(x/9),Math.floor(y/9),3),dist=Math.hypot(x-9,y-12),bio=biomeAt(x,y).i;
   if(campAt(x,y,7))continue;
   const kind=v<BIO[bio].d*(forest>.55?1.3:.35)?'tree':v>.985?'rock':v>.972&&v<.975&&dist>25?(dist>110?'ogre':'gob'):null;if(!kind)continue;
-  const o={...TPL[kind],x,y,vx:x,vy:y,yaw:0,dir:null,dead:0,aggro:false,raider:false};if(o.hx!==undefined){o.hx=x;o.hy=y}
+  const o={...TPL[kind],x,y,vx:x,vy:y,yaw:0,dir:null,dead:0,aggro:false,raider:false,id:'k'+x+','+y};if(o.hx!==undefined){o.hx=x;o.hy=y}
   if(kind==='tree')o.bio=bio;if(kind==='rock'&&o.ore===undefined)o.bio=bio;
   if(kind==='gob'||kind==='ogre'){o.look={3:'spider',5:'skel',7:'demon',4:'skel'}[bio]||o.look;const m=1+dist/90;o.hp=o.max=Math.round((TPL[kind].max||10)*m);o.power=Math.round((TPL[kind].power||0)*m+dist/25)}else o.hp=o.max;
   objs[x+','+y]=o;made.push(o)}
@@ -1539,7 +1552,7 @@ function stream(){const who=[P,...Object.values(NET.peers)].filter(p=>p.y<36&&p.
  for(const [k,list] of chunks){const [a,b]=k.split(',').map(Number);if(who.every(p=>Math.max(Math.abs(a-Math.floor(p.x/CH)),Math.abs(b-Math.floor(p.y/CH)))>3)){for(const o of list)for(const key in objs)if(objs[key]===o){delete objs[key];break}chunks.delete(k)}}
  P.seen||={};const sk=Math.floor(P.x/CH)+','+Math.floor(P.y/CH);if(P.y<36&&P.x<MW&&!P.seen[sk]){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)P.seen[(Math.floor(P.x/CH)+i)+','+(Math.floor(P.y/CH)+j)]=1;save()}}
 stream();setInterval(stream,700);
-setInterval(()=>{if(document.hidden||NET.guest)return;for(const o of Object.values(objs)){const mob=isMob(o);if(mob&&o.aggro&&!o.raider&&cityAt(P.x,P.y))o.aggro=false;
+setInterval(()=>{if(document.hidden)return;for(const o of Object.values(objs)){if(NET.guest&&o.t!=='aldeano')continue;const mob=isMob(o);if(mob&&o.aggro&&!o.raider&&cityAt(P.x,P.y))o.aggro=false;
  if(!(mob||o.t==='aldeano')||o.dead||o.aggro||o.raider||o.look==='boss'||o.look==='magma'||Math.random()>.28||Math.abs(o.x-P.x)>18||Math.abs(o.y-P.y)>18)continue;
  const hx=o.hx??o.x,hy=o.hy??o.y,R=o.t==='aldeano'?7:4,d=o.dir&&Math.random()<.65?o.dir:[[1,0],[-1,0],[0,1],[0,-1]][rand(4)],x=o.x+d[0],y=o.y+d[1];o.dir=null;
  if(Math.abs(x-hx)>R||Math.abs(y-hy)>R||solid(x,y)||(x===P.x&&y===P.y)||(mob&&cityAt(x,y))||walled(o.x,o.y,x,y,1))continue;o.dir=d;move(o,x,y)}},650);
